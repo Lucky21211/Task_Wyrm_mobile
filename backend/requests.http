@@ -1,0 +1,51 @@
+### Health
+GET http://localhost:8000/api/v1/health
+
+### Me (mock auth)
+GET http://localhost:8000/api/v1/users/me
+X-Mock-User-Id: dev-user-1
+X-Mock-User-Email: dev@example.com
+X-Mock-User-Name: Dev User
+
+### Update profile
+PATCH http://localhost:8000/api/v1/users/me
+Content-Type: application/json
+X-Mock-User-Id: dev-user-1
+X-Mock-User-Email: dev@example.com
+X-Mock-User-Name: Dev User
+
+{
+  "display_name": "Ivan",
+  "timezone": "Europe/Helsinki"
+}
+
+### Create task
+POST http://localhost:8000/api/v1/tasks
+Content-Type: application/json
+X-Mock-User-Id: dev-user-1
+X-Mock-User-Email: dev@example.com
+X-Mock-User-Name: Dev User
+
+{
+  "title": "Сделать MVP",
+  "description": "Собрать backend и связать с Flutter",
+  "priority": "high"
+}
+
+### List tasks
+GET http://localhost:8000/api/v1/tasks
+X-Mock-User-Id: dev-user-1
+X-Mock-User-Email: dev@example.com
+X-Mock-User-Name: Dev User
+
+### Suggest task using AI mock
+POST http://localhost:8000/api/v1/ai/suggest-task
+Content-Type: application/json
+X-Mock-User-Id: dev-user-1
+X-Mock-User-Email: dev@example.com
+X-Mock-User-Name: Dev User
+
+{
+  "goal": "Начать делать дипломный проект",
+  "context": "Есть только дизайн и описание MVP"
+}

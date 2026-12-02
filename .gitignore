@@ -1,0 +1,25 @@
+# Локальные настройки и секреты
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+key.properties
+
+# Данные и резервные копии
+*.dump
+*.sqlite
+*.sqlite3
+*.db
+
+# Окружение Python, кеши и журналы
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.log
+
+# Готовый Android-релиз
+/release/
+*.apk
