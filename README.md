@@ -182,116 +182,44 @@ FastAPI-сервер, который отвечает за:
 
 ## Как запустить проект
 
-### Требования
+## Локальный запуск Task Wyrm на Windows
 
-Перед запуском должны быть установлены:
+Для запуска понадобятся Git, Python 3.11 и Flutter 3.41.5. Команды выполняются в PowerShell. Приложение запускается с пустой локальной базой SQLite. В этом режиме помощник использует тестовые ответы, поэтому ключ внешнего ИИ-сервиса не требуется.
 
-#### Для frontend
-- Flutter SDK
-- Dart SDK
-- Android Studio или VS Code
-- Android SDK
-- устройство Android или эмулятор
+### 1. Скачать проект и собрать веб-приложение
 
-#### Для backend
-- Python 3.10+
-- pip
-- PostgreSQL
-
----
-
-## Запуск backend
-
-### 1. Перейти в папку backend
-```bash
-cd backend
-```
-
-### 2. Создать и активировать виртуальное окружение
-
-**Windows:**
-```bash
-python -m venv venv
-venv\Scripts\activate
-```
-
-**Linux / macOS:**
-```bash
-python3 -m venv venv
-source venv/bin/activate
-```
-
-### 3. Установить зависимости
-```bash
-pip install -r requirements.txt
-```
-
-### 4. Настроить `.env`
-
-Пример основных параметров:
-
-```env
-DATABASE_URL=postgresql://USER:PASSWORD@localhost:5432/tracker_ai
-SECRET_KEY=your_secret_key
-AUTH_MODE=jwt
-```
-
-При необходимости также настраиваются параметры AI-провайдера.
-
-### 5. Применить миграции / подготовить БД
-Если используется Alembic:
-
-```bash
-alembic upgrade head
-```
-
-### 6. Запустить backend
-```bash
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-```
-
-После запуска API будет доступен по адресу:
-
-```text
-http://127.0.0.1:8000
-```
-
-С учетом префикса основной API работает через:
-
-```text
-/api/v1
-```
-
-Пример:
-```text
-http://127.0.0.1:8000/api/v1
-```
-
----
-
-## Запуск Flutter-приложения
-
-### 1. Перейти в папку приложения
-```bash
-cd task_tracker
-```
-
-### 2. Установить зависимости
-```bash
+```powershell
+git clone https://github.com/Lucky21211/Task_Wyrm_mobile.git
+cd Task_Wyrm_mobile/task_tracker
 flutter pub get
+flutter build web
 ```
 
-### 3. Проверить доступные устройства
-```bash
-flutter devices
+После сборки появится папка `task_tracker/build/web`. Сервер использует её для отображения приложения в браузере.
+
+### 2. Запустить сервер
+
+Из папки `task_tracker` выполните:
+
+```powershell
+cd ../backend
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install aiosqlite
+
+$env:DATABASE_URL = "sqlite+aiosqlite:///./task_wyrm_demo.sqlite"
+$env:AUTH_MODE = "jwt"
+$env:AI_PROVIDER = "mock"
+$env:JWT_SECRET_KEY = (& .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_hex(32))")
+
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-### 4. Запустить приложение
-```bash
-flutter run
-```
+Оставьте окно PowerShell открытым. Перейдите в браузере по адресу **http://127.0.0.1:8000/** и зарегистрируйте локальный профиль. Чтобы остановить сервер, нажмите `Ctrl+C`.
 
----
+### 3. Проверить основной сценарий
+
+Откройте раздел «Сегодня», создайте задачу «Приготовить торт» и отметьте её выполненной. Обновите страницу. Задача должна сохранить отметку о выполнении.
 
 ## Подключение Flutter к backend
 
