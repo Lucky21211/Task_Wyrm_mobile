@@ -1,0 +1,917 @@
+{
+  "info": {
+    "name": "Task Wyrm — functional API testing",
+    "description": "Task Wyrm. Для запуска примените Task_Wyrm_backend_fix.patch, поднимите API с AI_PROVIDER=mock и укажите base_url. Установите задержку между запросами 700 мс. Сценарии конкуренции и внешнего DeepSeek выполняются отдельно через pytest.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "email",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "user_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "task_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "change_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "recurrence_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "today",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "next_change_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/v1/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Health\", function () { const j = pm.response.json(); pm.expect(j.status).to.eql('ok'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 OpenAPI",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/openapi.json"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"OpenAPI\", function () { const j = pm.response.json(); pm.expect(j.paths).to.have.property('/api/v1/workspace/changes'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Register",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/users/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"QA Student\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('email','qa-'+pm.variables.replaceIn('{{$guid}}').slice(0,12)+'@example.com');",
+              "pm.collectionVariables.set('password','SyntheticQA!12345');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+              "pm.test(\"Register\", function () { const j = pm.response.json(); pm.expect(j.user.email).to.eql(pm.collectionVariables.get('email')); pm.expect(j.access_token).to.be.a('string'); pm.collectionVariables.set('token',j.access_token); pm.collectionVariables.set('user_id',j.user.id); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/users/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Login\", function () { const j = pm.response.json(); pm.expect(j.user.id).to.eql(pm.collectionVariables.get('user_id')); pm.collectionVariables.set('token',j.access_token); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Profile",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/users/me"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Profile\", function () { const j = pm.response.json(); pm.expect(j.id).to.eql(pm.collectionVariables.get('user_id')); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Create task",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/tasks",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"QA Coursework\",\n  \"description\": \"Prepare report\",\n  \"priority\": \"high\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+              "pm.test(\"Create task\", function () { const j = pm.response.json(); pm.expect(j.title).to.eql('QA Coursework'); pm.collectionVariables.set('task_id',j.id); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Read task",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/tasks/{{task_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Read task\", function () { const j = pm.response.json(); pm.expect(j.id).to.eql(pm.collectionVariables.get('task_id')); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Filter tasks",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/tasks?status=todo&search=QA%20Coursework&limit=1&offset=0"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Filter tasks\", function () { const j = pm.response.json(); pm.expect(j.items.length).to.eql(1); pm.expect(j.items[0].id).to.eql(pm.collectionVariables.get('task_id')); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Complete task",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/tasks/{{task_id}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"done\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Complete task\", function () { const j = pm.response.json(); pm.expect(j.status).to.eql('done'); pm.expect(j.completed_at).to.be.a('string'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Summary",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/tasks/summary"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Summary\", function () { const j = pm.response.json(); pm.expect(j.done).to.eql(1); pm.expect(j.total).to.eql(1); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Reopen task",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/tasks/{{task_id}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"todo\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Reopen task\", function () { const j = pm.response.json(); pm.expect(j.status).to.eql('todo'); pm.expect(j.completed_at).to.eql(null); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Summary reopened",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/tasks/summary"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Summary reopened\", function () { const j = pm.response.json(); pm.expect(j.done).to.eql(0); pm.expect(j.total).to.eql(1); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Delete test task",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/tasks/{{task_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 Summary deleted",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/tasks/summary"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Summary deleted\", function () { const j = pm.response.json(); pm.expect(j.total).to.eql(0); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Create recurring task",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/workspace/changes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": \"{{change_id}}\",\n  \"tasks\": [\n    {\n      \"id\": \"{{recurrence_id}}\",\n      \"create\": true,\n      \"title\": \"Read chapter\",\n      \"plan_on\": \"{{today}}\",\n      \"weekdays\": [\n        1,\n        2,\n        3,\n        4,\n        5,\n        6,\n        7\n      ]\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('change_id',pm.variables.replaceIn('{{$guid}}'));",
+              "pm.collectionVariables.set('recurrence_id',pm.variables.replaceIn('{{$guid}}'));",
+              "pm.collectionVariables.set('today',new Date().toISOString().slice(0,10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 Repeat matching batch",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/workspace/changes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": \"{{change_id}}\",\n  \"tasks\": [\n    {\n      \"id\": \"{{recurrence_id}}\",\n      \"create\": true,\n      \"title\": \"Read chapter\",\n      \"plan_on\": \"{{today}}\",\n      \"weekdays\": [\n        1,\n        2,\n        3,\n        4,\n        5,\n        6,\n        7\n      ]\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 Workspace no duplicates",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/workspace"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Workspace no duplicates\", function () { const j = pm.response.json(); pm.expect(j.tasks.filter(x=>x.id===pm.collectionVariables.get('recurrence_id')).length).to.eql(1); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17a Reject PATCH completion for recurring task",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/tasks/{{recurrence_id}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"status\": \"done\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+              "pm.test('Completion is redirected to workspace changes', () => pm.expect(pm.response.json().detail).to.include('POST /workspace/changes'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17b Verify recurring task is unchanged",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/workspace"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('One open task without a successor', () => { const tasks = pm.response.json().tasks; pm.expect(tasks).to.have.lengthOf(1); pm.expect(tasks[0].id).to.eql(pm.collectionVariables.get('recurrence_id')); pm.expect(tasks[0].status).to.eql('todo'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 Complete recurring task",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/workspace/changes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": \"{{next_change_id}}\",\n  \"tasks\": [\n    {\n      \"id\": \"{{recurrence_id}}\",\n      \"status\": \"done\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('next_change_id',pm.variables.replaceIn('{{$guid}}'));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 Next recurrence",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/workspace"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Next recurrence\", function () { const j = pm.response.json(); pm.expect(j.tasks.length).to.eql(2); pm.expect(j.tasks.find(x=>x.id===pm.collectionVariables.get('recurrence_id')).status).to.eql('done'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 Assessment and XP",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/workspace"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Assessment and XP\", function () { const j = pm.response.json(); const t=j.tasks.find(x=>x.id===pm.collectionVariables.get('recurrence_id')); pm.expect(t.assessment).to.eql('ready'); pm.expect([20,40,70]).to.include(t.reward_xp); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21 Reopen recurring task",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/workspace/changes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": \"{{next_change_id}}\",\n  \"tasks\": [\n    {\n      \"id\": \"{{recurrence_id}}\",\n      \"status\": \"todo\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('next_change_id',pm.variables.replaceIn('{{$guid}}'));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "22 Recalculate completed XP",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/workspace"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Recalculate completed XP\", function () { const j = pm.response.json(); pm.expect(j.tasks.find(x=>x.id===pm.collectionVariables.get('recurrence_id')).completed_at).to.eql(null); pm.expect(j.tasks.filter(x=>x.status==='done').reduce((n,x)=>n+x.reward_xp,0)).to.eql(0); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "23 Mock AI assessment",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/ai/expand-task",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"Prepare a detailed coursework report\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Mock AI assessment\", function () { const j = pm.response.json(); pm.expect([1,2,3]).to.include(j.difficulty); pm.expect([20,40,70]).to.include(j.xp); pm.expect(j.subtasks.length).to.be.greaterThan(0); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "24 Mock assistant",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/workspace/chat",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"message\": \"How should I start?\",\n  \"task_id\": \"{{recurrence_id}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Mock assistant\", function () { const j = pm.response.json(); pm.expect(j.text).to.be.a('string').and.not.empty; pm.expect(j.steps).to.be.an('array'); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
